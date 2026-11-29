@@ -10,22 +10,48 @@ export default function ContactPage() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !message) return;
-    setSubmitted(true);
-    setName('');
-    setEmail('');
-    setSubject('');
-    setMessage('');
-    setTimeout(() => setSubmitted(false), 4000);
+    if (!name.trim() || !email.trim() || !message.trim()) return;
+
+    setSending(true);
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          subject: subject.trim() || 'General Inquiry',
+          message: message.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSubmitted(true);
+        setName('');
+        setEmail('');
+        setSubject('');
+        setMessage('');
+        setTimeout(() => setSubmitted(false), 5000);
+      } else {
+        setErrorMsg(data.message || 'Could not send message. Please try again.');
+      }
+    } catch {
+      setErrorMsg('Network error sending message. Please try again.');
+    } finally {
+      setSending(false);
+    }
   };
 
   const faqs = [
     {
       q: 'How long does it take to make and deliver my crochet order?',
-      a: 'Since each piece is hand-crocheted by our artisans, standard catalog creations typically take 2-3 business days to prepare, followed by 3-5 days for All-India express shipping. Custom orders take 7-10 crafting days.',
+      a: 'Ready-to-ship items are dispatched within 24 hours and delivered in 1–2 business days across Tamil Nadu. Made-to-order items take 2–4 business days to handcraft and 3–5 business days for delivery. Custom orders take a minimum of 3 days depending on design.',
     },
     {
       q: 'Can I wash or clean my crochet products?',
@@ -40,8 +66,8 @@ export default function ContactPage() {
       a: 'We accept all secure payments powered by Razorpay: UPI (Google Pay, PhonePe, Paytm, BHIM), all major Credit/Debit Cards (RuPay, Visa, Mastercard), and 50+ NetBanking options.',
     },
     {
-      q: 'Do you deliver across India?',
-      a: 'Yes, we provide safe, crush-proof express delivery across all PIN codes in India. Orders above ₹999 enjoy 100% Free Shipping!',
+      q: 'Where do you deliver?',
+      a: 'Online checkout is available across all 38 districts of Tamil Nadu (Free delivery on orders above ₹999). Living outside Tamil Nadu? Send us a DM on Instagram @loop__nd__love and we will gladly arrange your order!',
     },
   ];
 
@@ -134,6 +160,12 @@ export default function ContactPage() {
             </div>
           )}
 
+          {errorMsg && (
+            <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800">
+              {errorMsg}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -185,9 +217,10 @@ export default function ContactPage() {
 
             <button
               type="submit"
-              className="px-8 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-2 shadow-cozy transition-all"
+              disabled={sending}
+              className="px-8 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-2 shadow-cozy transition-all disabled:opacity-50"
             >
-              <Send className="w-3.5 h-3.5" /> Send Message
+              <Send className="w-3.5 h-3.5" /> {sending ? 'Sending...' : 'Send Message'}
             </button>
           </form>
         </div>

@@ -54,8 +54,8 @@ export default function Footer() {
               <Truck className="w-6 h-6 text-cream-300" />
             </div>
             <div>
-              <h4 className="font-serif font-bold text-white text-base">All-India Delivery</h4>
-              <p className="text-xs text-cream-300/80">Free express shipping on orders ₹999+</p>
+              <h4 className="font-serif font-bold text-white text-base">Tamil Nadu Delivery</h4>
+              <p className="text-xs text-cream-300/80">1–2 day delivery • Free on orders ₹999+</p>
             </div>
           </div>
 

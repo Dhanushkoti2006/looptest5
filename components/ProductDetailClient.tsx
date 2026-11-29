@@ -642,8 +642,8 @@ export default function ProductDetailClient({
               <div className={`rounded-2xl p-4 border space-y-2 ${product.isMadeToOrder ? 'bg-amber-50/70 border-amber-200' : 'bg-emerald-50/70 border-emerald-200'}`}>
                 <p className={`text-xs font-semibold leading-relaxed ${product.isMadeToOrder ? 'text-amber-900' : 'text-emerald-900'}`}>
                   {product.isMadeToOrder
-                    ? '🧶 Made to Order: Handcrafted after you order (takes 1–2 days to prepare) + 1-5 days delivery across Tamil Nadu.'
-                    : '⚡ Ready to Ship: Dispatches in 1 day + 1–2 days delivery across Tamil Nadu.'}
+                    ? '🧶 Made to Order: Handcrafted in 2–4 business days • Delivered in 3–5 business days across Tamil Nadu.'
+                    : '⚡ Ready to Ship: Dispatched within 24 hours • Delivered in 1–2 business days across Tamil Nadu.'}
                 </p>
                 <p className="text-[11px] text-gray-600 pt-1 border-t border-black/5">
                   📍 Outside Tamil Nadu?{' '}

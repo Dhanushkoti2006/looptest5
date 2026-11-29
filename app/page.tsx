@@ -68,8 +68,8 @@ export default async function HomePage() {
             <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
               <Truck className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
-            <h4 className="font-serif font-bold text-xs sm:text-sm text-brand-900">All India Delivery</h4>
-            <p className="text-[11px] sm:text-xs text-gray-500">Free express delivery on prepaid orders ₹999+</p>
+            <h4 className="font-serif font-bold text-xs sm:text-sm text-brand-900">Tamil Nadu Delivery</h4>
+            <p className="text-[11px] sm:text-xs text-gray-500">Fast 1–2 day delivery • Free on orders ₹999+</p>
           </div>
 
           <div className="space-y-1.5 sm:space-y-2 flex flex-col items-center p-2">
@@ -208,7 +208,7 @@ export default async function HomePage() {
               Customer Favorites
             </span>
             <h3 className="font-serif text-2xl sm:text-4xl font-bold text-brand-900 mt-1">
-              Trending & Loved Across India
+              Trending & Loved Across Tamil Nadu
             </h3>
           </div>
           <Link

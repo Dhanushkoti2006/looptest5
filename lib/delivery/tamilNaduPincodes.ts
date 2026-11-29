@@ -144,7 +144,7 @@ export function checkTamilNaduPincode(pincode: string, customDistrict?: string):
     district,
     state: 'Tamil Nadu',
     deliveryMethod: isChennai ? 'local_own' : 'courier_manual',
-    deliveryFee: isChennai ? 40 : 60,
+    deliveryFee: 60,
     freeAbove: 999,
     estimatedDaysMin: isChennai ? 1 : 2,
     estimatedDaysMax: isChennai ? 2 : 4,

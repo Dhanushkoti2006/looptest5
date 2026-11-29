@@ -314,8 +314,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
-  // Standard shipping charge calculation (Free above Rs. 999)
-  const shippingCharge = subtotal >= 999 || subtotal === 0 ? 0 : 99;
+  // Standard shipping charge calculation (₹60 flat, Free for orders ₹999+)
+  const shippingCharge = subtotal >= 999 || subtotal === 0 ? 0 : 60;
 
   let discountAmount = 0;
   if (coupon && subtotal >= coupon.minOrderValue) {

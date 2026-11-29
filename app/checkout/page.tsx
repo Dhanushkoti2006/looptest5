@@ -297,16 +297,16 @@ export default function CheckoutPage() {
     isCityValid &&
     isPincodeValid;
 
-  // Dynamic fee calculation based on verified delivery zone
-  let finalShippingCharge = 99;
-  if (deliveryZone) {
+  // Dynamic fee calculation based on verified delivery zone (Standard ₹60, Free for ₹999+)
+  let finalShippingCharge = 60;
+  if (subtotal >= 999 || subtotal === 0) {
+    finalShippingCharge = 0;
+  } else if (deliveryZone) {
     if (deliveryZone.freeAbove && subtotal >= deliveryZone.freeAbove) {
       finalShippingCharge = 0;
     } else {
-      finalShippingCharge = deliveryZone.deliveryFee;
+      finalShippingCharge = deliveryZone.deliveryFee || 60;
     }
-  } else if (subtotal >= 999) {
-    finalShippingCharge = 0;
   }
 
   const taxAmount = 0;

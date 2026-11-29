@@ -32,6 +32,9 @@ export async function GET(req: Request) {
       .order('created_at', { ascending: false });
 
     if (error) {
+      if (error.code === 'PGRST205' || error.code === '42P01') {
+        return NextResponse.json({ success: true, count: 0, reviews: [] });
+      }
       console.error('Reviews GET error:', error);
       return NextResponse.json({ success: false, message: 'Failed to fetch reviews' }, { status: 500 });
     }
@@ -67,12 +70,13 @@ export async function POST(req: Request) {
     }
 
     const numRating = Math.max(1, Math.min(5, Number(rating) || 5));
+    const isValidUuid = typeof userId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId.trim());
     const adminSupabase = createAdminClient();
 
     const { data: inserted, error } = await (adminSupabase.from('reviews') as any)
       .insert({
         product_id: productId,
-        user_id: userId || null,
+        user_id: isValidUuid ? userId.trim() : null,
         rating: numRating,
         comment: comment.trim(),
         is_approved: true, // Visible immediately

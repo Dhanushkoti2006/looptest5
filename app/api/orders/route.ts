@@ -282,11 +282,8 @@ export async function POST(req: Request) {
       });
     }
 
-    // 3. SERVER-SIDE DELIVERY FEE CALCULATION
-    let calculatedDeliveryFee = Number(activeZone.deliveryFee) || 0;
-    if (activeZone.freeAbove && calculatedSubtotal >= Number(activeZone.freeAbove)) {
-      calculatedDeliveryFee = 0;
-    }
+    // 3. SERVER-SIDE DELIVERY FEE CALCULATION (Standard ₹60, Free for ₹999+)
+    const calculatedDeliveryFee = calculatedSubtotal >= 999 ? 0 : 60;
 
     const calculatedTotal = calculatedSubtotal + calculatedDeliveryFee;
 
