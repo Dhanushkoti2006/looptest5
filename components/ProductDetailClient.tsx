@@ -23,6 +23,8 @@ import {
   Truck,
   MapPin,
   AlertCircle,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface ProductDetailClientProps {
@@ -43,6 +45,9 @@ export default function ProductDetailClient({
   const [selectedImage, setSelectedImage] = useState<string>(
     initialProduct.images?.[0] || '/images/photo-coming-soon.svg'
   );
+  const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [touchEndX, setTouchEndX] = useState<number | null>(null);
 
   const initialVariant = initialProduct.variants?.[0] || null;
   const [selectedColor, setSelectedColor] = useState<string>(
@@ -206,6 +211,34 @@ export default function ProductDetailClient({
       ? product.images
       : ['/images/photo-coming-soon.svg'];
 
+  const goToSlide = (idx: number) => {
+    const total = galleryImages.length;
+    const nextIdx = ((idx % total) + total) % total;
+    setActiveSlideIndex(nextIdx);
+    setSelectedImage(galleryImages[nextIdx]);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEndX(null);
+    setTouchStartX(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEndX(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (touchStartX === null || touchEndX === null) return;
+    const distance = touchStartX - touchEndX;
+    if (distance > 40) {
+      goToSlide(activeSlideIndex + 1);
+    } else if (distance < -40) {
+      goToSlide(activeSlideIndex - 1);
+    }
+    setTouchStartX(null);
+    setTouchEndX(null);
+  };
+
   const defaultHighlights = [
     '100% Hand-stitched with love by skilled women artisans',
     'Ultra-soft, colorfast, hypoallergenic premium milk cotton yarn',
@@ -250,19 +283,70 @@ export default function ProductDetailClient({
 
       {/* MAIN PRODUCT SHOWCASE */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
-        {/* LEFT: INTERACTIVE PHOTO GALLERY */}
+        {/* LEFT: INTERACTIVE SWIPEABLE PHOTO CAROUSEL */}
         <div className="space-y-4">
-          <div className="relative aspect-square rounded-[32px] overflow-hidden bg-white border border-canvas-border shadow-cozy group">
-            <Image
-              src={selectedImage || galleryImages[0]}
-              alt={product.name}
-              fill
-              priority
-              placeholder="blur"
-              blurDataURL="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100%25' height='100%25' fill='%23F7F3FA'/%3E%3C/svg%3E"
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-            />
+          <div
+            className="relative aspect-square rounded-[32px] overflow-hidden bg-white border border-canvas-border shadow-cozy group touch-pan-y select-none"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            <div
+              className="flex h-full w-full transition-transform duration-300 ease-out"
+              style={{ transform: `translateX(-${activeSlideIndex * 100}%)` }}
+            >
+              {galleryImages.map((img, idx) => (
+                <div key={idx} className="relative w-full h-full shrink-0">
+                  <Image
+                    src={img}
+                    alt={`${product.name} - View ${idx + 1}`}
+                    fill
+                    priority={idx === 0}
+                    placeholder="blur"
+                    blurDataURL="data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100%25' height='100%25' fill='%23F7F3FA'/%3E%3C/svg%3E"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* CAROUSEL PREV / NEXT ARROWS */}
+            {galleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => goToSlide(activeSlideIndex - 1)}
+                  aria-label="Previous image"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-brand-900 shadow-md flex items-center justify-center transition-all sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToSlide(activeSlideIndex + 1)}
+                  aria-label="Next image"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-brand-900 shadow-md flex items-center justify-center transition-all sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+
+                {/* DOT INDICATORS */}
+                <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/35 backdrop-blur-xs">
+                  {galleryImages.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => goToSlide(idx)}
+                      aria-label={`View image ${idx + 1}`}
+                      className={`h-2 rounded-full transition-all ${
+                        activeSlideIndex === idx ? 'w-5 bg-white' : 'w-2 bg-white/55 hover:bg-white/80'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
 
             {/* STATUS / BADGES */}
             <div className="absolute top-4 left-4 flex flex-col gap-1.5 z-10">
@@ -323,9 +407,9 @@ export default function ProductDetailClient({
                 <button
                   key={i}
                   type="button"
-                  onClick={() => setSelectedImage(img)}
+                  onClick={() => goToSlide(i)}
                   className={`relative w-20 h-20 rounded-2xl overflow-hidden border-2 shrink-0 transition-all ${
-                    selectedImage === img
+                    activeSlideIndex === i
                       ? 'border-brand-600 ring-2 ring-brand-300 scale-102'
                       : 'border-canvas-border hover:border-brand-400 opacity-80 hover:opacity-100'
                   }`}
@@ -398,7 +482,7 @@ export default function ProductDetailClient({
                 )}
               </div>
               <span className="text-xs text-emerald-800 font-medium mt-1 block">
-                ✓ Inclusive of all taxes • Free shipping across India on orders above ₹999
+                ✓ Handcrafted with love • Free delivery across Tamil Nadu on orders above ₹999
               </span>
             </div>
 

@@ -510,12 +510,6 @@ export default function OrderDetailPage() {
                   )}
                 </span>
               </div>
-              <div className="flex justify-between text-gray-600">
-                <span>GST (5% Included)</span>
-                <span className="font-mono">
-                  ₹{(Math.round(Number(order.subtotal) * 0.05 * 100) / 100).toLocaleString('en-IN')}
-                </span>
-              </div>
               <div className="pt-2 border-t border-canvas-border flex justify-between items-baseline font-bold text-sm text-brand-900">
                 <span>Total Amount</span>
                 <span className="font-serif text-base font-mono text-brand-900">

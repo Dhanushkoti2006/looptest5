@@ -215,11 +215,6 @@ export default function CartPage() {
                 </span>
               </div>
 
-              <div className="flex justify-between">
-                <span>Estimated GST / Taxes (5%)</span>
-                <span className="font-semibold text-brand-900">₹{taxAmount.toLocaleString('en-IN')}</span>
-              </div>
-
               <div className="pt-3 border-t border-canvas-border flex justify-between text-base font-bold text-brand-900">
                 <span>Total Amount</span>
                 <span>₹{totalAmount.toLocaleString('en-IN')}</span>

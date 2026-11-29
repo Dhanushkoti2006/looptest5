@@ -309,8 +309,8 @@ export default function CheckoutPage() {
     finalShippingCharge = 0;
   }
 
-  const taxAmount = Math.round((subtotal - discountAmount) * 0.05 * 100) / 100;
-  const calculatedTotal = Math.max(0, subtotal - discountAmount + finalShippingCharge + taxAmount);
+  const taxAmount = 0;
+  const calculatedTotal = Math.max(0, subtotal - discountAmount + finalShippingCharge);
 
   if (cart.length === 0) {
     return (
@@ -1139,18 +1139,13 @@ export default function CheckoutPage() {
                 </span>
               </div>
 
-              <div className="flex justify-between text-gray-600">
-                <span>GST (5%)</span>
-                <span className="font-mono">₹{taxAmount.toLocaleString('en-IN')}</span>
-              </div>
-
               <div className="pt-3 border-t border-canvas-border flex justify-between items-baseline">
                 <span className="font-bold text-sm text-brand-900">Total Payable</span>
                 <div className="text-right">
                   <span className="font-serif text-xl font-bold text-brand-900 font-mono">
                     ₹{calculatedTotal.toLocaleString('en-IN')}
                   </span>
-                  <p className="text-[10px] text-gray-400">Inclusive of all taxes</p>
+                  <p className="text-[10px] text-gray-400">Final payable amount</p>
                 </div>
               </div>
             </div>

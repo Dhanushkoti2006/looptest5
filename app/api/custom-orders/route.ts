@@ -94,7 +94,11 @@ export async function POST(req: Request) {
       phone,
       productType,
       description,
+      preferredColors,
+      preferredSize,
+      quantity,
       budgetRange,
+      requiredDeliveryDate,
       referenceImages = [],
       additionalNotes,
     } = body;
@@ -106,21 +110,44 @@ export async function POST(req: Request) {
       );
     }
 
+    // Enforce minimum 3-day preparation lead time on delivery date if provided
+    if (requiredDeliveryDate) {
+      const minDate = new Date();
+      minDate.setHours(0, 0, 0, 0);
+      minDate.setDate(minDate.getDate() + 3);
+      const chosen = new Date(requiredDeliveryDate);
+      if (!isNaN(chosen.getTime()) && chosen < minDate) {
+        return NextResponse.json(
+          { success: false, message: 'Minimum preparation time for custom orders is 3 days. Please select a date at least 3 days from today.' },
+          { status: 400 }
+        );
+      }
+    }
+
     const requestNumber = `CR-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
     const adminSupabase = createAdminClient();
 
-    const fullDescription = additionalNotes
-      ? `${description}\n\nAdditional Notes: ${additionalNotes}`
+    const specLines: string[] = [];
+    if (preferredColors) specLines.push(`Colors: ${preferredColors}`);
+    if (preferredSize) specLines.push(`Size: ${preferredSize}`);
+    if (quantity) specLines.push(`Quantity: ${quantity}`);
+    if (requiredDeliveryDate) specLines.push(`Target Date: ${requiredDeliveryDate}`);
+    if (additionalNotes) specLines.push(`Additional Notes: ${additionalNotes}`);
+
+    const fullDescription = specLines.length > 0
+      ? `${description}\n\n${specLines.join('\n')}`
       : description;
+
+    const isValidUuid = typeof userId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId.trim());
 
     const { data: inserted, error } = await (adminSupabase.from('custom_requests') as any)
       .insert({
         request_number: requestNumber,
-        user_id: userId || null,
-        customer_name: customerName,
-        email: email,
-        phone: phone || '',
-        product_type: productType,
+        user_id: isValidUuid ? userId.trim() : null,
+        customer_name: String(customerName).trim(),
+        email: String(email).trim(),
+        phone: String(phone || '').trim(),
+        product_type: String(productType).trim(),
         description: fullDescription,
         budget_range: budgetRange || 'Flexible',
         reference_images: Array.isArray(referenceImages) ? referenceImages : [],
@@ -131,7 +158,13 @@ export async function POST(req: Request) {
 
     if (error || !inserted) {
       console.error('Custom request insert error:', error);
-      return NextResponse.json({ success: false, message: 'Failed to save custom request' }, { status: 500 });
+      return NextResponse.json(
+        {
+          success: false,
+          message: error?.message ? `Failed to save custom request: ${error.message}` : 'Failed to save custom request',
+        },
+        { status: 500 }
+      );
     }
 
     // Async admin notification
@@ -146,7 +179,11 @@ export async function POST(req: Request) {
     return NextResponse.json({
       success: true,
       message: 'Your custom crochet request has been submitted! Our artisan team will review it and send a custom quote.',
-      customOrder: formatCustomOrder(inserted),
+      customOrder: {
+        ...formatCustomOrder(inserted),
+        preferredColors: preferredColors || 'Custom',
+        requiredDeliveryDate: requiredDeliveryDate || 'Flexible',
+      },
     });
   } catch (error) {
     console.error('Custom order POST error:', error);

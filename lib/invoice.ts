@@ -61,7 +61,7 @@ export function generateInvoicePDF(order: Order): jsPDF {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
   doc.setTextColor(primaryPlum);
-  doc.text('TAX INVOICE', 142, 21);
+  doc.text('ORDER INVOICE', 142, 21);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
@@ -173,10 +173,6 @@ export function generateInvoicePDF(order: Order): jsPDF {
 
   doc.text('Delivery & Packaging:', 125, currentY);
   doc.text(order.shippingCharge === 0 ? 'FREE' : `Rs. ${order.shippingCharge.toFixed(2)}`, 168, currentY);
-  currentY += 6;
-
-  doc.text('GST / Taxes (Included):', 125, currentY);
-  doc.text(`Rs. ${order.taxAmount.toFixed(2)}`, 168, currentY);
   currentY += 8;
 
   // Final Total

@@ -29,8 +29,14 @@ export default function CustomOrdersPage() {
   const [preferredSize, setPreferredSize] = useState('Standard (approx 30 cm)');
   const [quantity, setQuantity] = useState(1);
   const [budgetRange, setBudgetRange] = useState('₹1,500 - ₹2,500');
+  const minDeliveryDate = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 3);
+    return d.toISOString().split('T')[0];
+  })();
+
   const [deliveryDate, setDeliveryDate] = useState(
-    new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0]
+    new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0]
   );
   const [referenceImageUrl, setReferenceImageUrl] = useState('');
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -85,6 +91,12 @@ export default function CustomOrdersPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+
+    if (deliveryDate && deliveryDate < minDeliveryDate) {
+      setErrorMsg('Minimum preparation time for custom orders is 3 days. Please select a date at least 3 days from today.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -328,12 +340,13 @@ export default function CustomOrdersPage() {
 
               <div>
                 <label className="text-xs font-bold text-gray-700 block mb-1">
-                  Required By Delivery Date * (Min. 7 days handmade craft lead-time)
+                  Required By Delivery Date * (Min. 3 days handmade craft lead-time)
                 </label>
                 <div className="relative">
                   <input
                     type="date"
                     required
+                    min={minDeliveryDate}
                     value={deliveryDate}
                     onChange={(e) => setDeliveryDate(e.target.value)}
                     className="w-full text-xs p-3 bg-canvas-subtle border border-canvas-border rounded-xl focus:outline-none focus:border-brand-500"

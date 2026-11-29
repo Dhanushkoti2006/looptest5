@@ -69,7 +69,7 @@ export async function GET(req: Request) {
       },
       subtotal: Number(dbOrder.subtotal),
       shippingCharge: Number(dbOrder.delivery_fee),
-      taxAmount: Math.round(Number(dbOrder.subtotal) * 0.05 * 100) / 100,
+      taxAmount: 0,
       discountAmount: 0,
       totalAmount: Number(dbOrder.total),
       paymentStatus: (['paid', 'success', 'captured'].includes((dbOrder.payment_status || '').toLowerCase()) ? 'SUCCESS' : (dbOrder.payment_status?.toUpperCase() || 'SUCCESS')) as any,

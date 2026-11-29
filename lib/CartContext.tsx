@@ -55,14 +55,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (!initialLoadDone.current) return;
     try {
       localStorage.setItem('loop_and_love_cart', JSON.stringify(cart));
-    } catch {}
+    } catch { }
   }, [cart]);
 
   useEffect(() => {
     if (!initialLoadDone.current) return;
     try {
       localStorage.setItem('loop_and_love_wishlist', JSON.stringify(wishlist));
-    } catch {}
+    } catch { }
   }, [wishlist]);
 
   // 3. Sync with Supabase on user login
@@ -329,9 +329,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  // 5% GST on net taxable value
-  const taxAmount = Math.round((subtotal - discountAmount) * 0.05 * 100) / 100;
-  const totalAmount = Math.max(0, subtotal - discountAmount + shippingCharge + taxAmount);
+  // Not GST registered — no GST or extra taxes applied
+  const taxAmount = 0;
+  const totalAmount = Math.max(0, subtotal - discountAmount + shippingCharge);
 
   const applyCoupon = async (code: string) => {
     try {
