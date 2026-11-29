@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { siteConfig } from '@/src/config/site';
 import { useCart } from '@/lib/CartContext';
 import { useAuth } from '@/lib/AuthContext';
 import {
@@ -104,11 +105,19 @@ export default function Navbar() {
           className="text-[11px] sm:text-xs font-medium py-2 px-3 sm:px-4 transition-colors"
         >
           <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-1.5 md:gap-4">
-            <div className="flex items-center justify-center md:justify-start gap-2 w-full md:w-auto text-center md:text-left">
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2 gap-y-1 w-full md:w-auto text-center md:text-left">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-cream-400 shrink-0 animate-pulse" />
               <span className="leading-snug break-words">
                 {announcement.text}
               </span>
+              <a
+                href={siteConfig.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors"
+              >
+                DM {siteConfig.instagramHandle} →
+              </a>
             </div>
             <div className="hidden md:flex items-center gap-3 text-[11px] opacity-90 shrink-0">
               {announcement.secondary_text && <span>{announcement.secondary_text}</span>}

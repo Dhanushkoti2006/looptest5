@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
+import { siteConfig } from '@/src/config/site';
 import {
   Wand2,
   Sparkles,
@@ -148,6 +149,17 @@ export default function CustomOrdersPage() {
         <p className="text-sm text-gray-600 mt-3 leading-relaxed">
           From custom wedding bouquet recreations to personalized pet amigurumi and customized tote palettes, our artisans hook your dream into reality.
         </p>
+        <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-brand-50 border border-brand-200 text-xs text-brand-900">
+          <span>💐 <strong>Bulk Orders (Weddings / Return Gifts):</strong></span>
+          <a
+            href={siteConfig.instagram}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-brand-700 hover:text-brand-900 underline underline-offset-2"
+          >
+            DM us on Instagram {siteConfig.instagramHandle}
+          </a>
+        </div>
       </div>
 
       {submittedData ? (

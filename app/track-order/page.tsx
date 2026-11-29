@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { siteConfig } from '@/src/config/site';
 import { Order, OrderStatus } from '@/lib/types';
 import {
   Package,
@@ -238,11 +239,23 @@ function TrackOrderContent() {
               download
               className="px-6 py-3 rounded-full bg-brand-900 hover:bg-black text-white font-semibold text-xs flex items-center gap-2 shadow-xs transition-colors"
             >
-              <Download className="w-4 h-4 text-cream-200" /> Download Tax Invoice PDF
+              <Download className="w-4 h-4 text-cream-200" /> Download Order Invoice PDF
             </a>
 
             <div className="text-xs text-gray-500">
-              Need assistance? WhatsApp our artisan support at <strong>+91 98765 43210</strong>
+              Need assistance? Email{' '}
+              <a href={`mailto:${siteConfig.contactEmail}`} className="font-semibold text-brand-700 hover:underline">
+                {siteConfig.contactEmail}
+              </a>{' '}
+              or DM on Instagram{' '}
+              <a
+                href={siteConfig.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-700 hover:underline"
+              >
+                {siteConfig.instagramHandle}
+              </a>
             </div>
           </div>
         </div>

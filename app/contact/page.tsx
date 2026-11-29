@@ -76,11 +76,16 @@ export default function ContactPage() {
               </div>
 
               <div className="flex items-start gap-3">
-                <MessageSquare className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <MessageSquare className="w-4 h-4 text-pink-300 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold block text-white">WhatsApp Direct</span>
-                  <a href="https://wa.me/919876543210" target="_blank" rel="noreferrer" className="hover:underline text-cream-200">
-                    +91 98765 43210 (10 AM - 7 PM)
+                  <span className="font-semibold block text-white">Instagram DM</span>
+                  <a
+                    href={siteConfig.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline text-cream-200 font-medium"
+                  >
+                    {siteConfig.instagramHandle}
                   </a>
                 </div>
               </div>
@@ -88,15 +93,31 @@ export default function ContactPage() {
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-brand-300 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold block text-white">Studio Address</span>
-                  <span className="text-cream-200">Loop & Love Handmade Studio, Indiranagar, Bengaluru, KA 560038</span>
+                  <span className="font-semibold block text-white">Studio Location</span>
+                  <span className="text-cream-200">Loop & Love Handmade Studio, {siteConfig.location}</span>
                 </div>
               </div>
+            </div>
+
+            <div className="p-4 bg-brand-800/80 rounded-2xl border border-brand-700/60 text-xs text-cream-100 space-y-2">
+              <p className="font-bold text-white">💐 Planning a Bulk Order?</p>
+              <p className="text-[11px] text-cream-200/90 leading-relaxed">
+                For wedding favours, return gifts, or bulk orders, DM us directly on{' '}
+                <a
+                  href={siteConfig.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-bold text-white"
+                >
+                  Instagram {siteConfig.instagramHandle}
+                </a>{' '}
+                for custom bulk pricing!
+              </p>
             </div>
           </div>
 
           <div className="p-4 bg-brand-800/80 rounded-2xl border border-brand-700/60 text-[11px] text-cream-300">
-            🌸 <strong>Artisan Pledge:</strong> We respond to all inquiries and custom request drafts within 24 business hours.
+            🌸 <strong>Artisan Pledge:</strong> We communicate exclusively via Instagram DM & Email, and respond within 24 business hours.
           </div>
         </div>
 

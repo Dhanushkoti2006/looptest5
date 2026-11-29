@@ -657,6 +657,17 @@ export default function ProductDetailClient({
                   </a>{' '}
                   to order!
                 </p>
+                <p className="text-[11px] text-gray-600">
+                  💐 Bulk / return gift orders?{' '}
+                  <a
+                    href={siteConfig.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-brand-700 hover:text-brand-900 underline underline-offset-2"
+                  >
+                    DM us on Instagram {siteConfig.instagramHandle}
+                  </a>
+                </p>
               </div>
             </div>
           )}

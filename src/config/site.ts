@@ -12,7 +12,6 @@ export const siteConfig = {
     .map((e) => e.trim())
     .filter(Boolean),
   emailSender: 'notifications@loopandlove.com', // Verified domain sender for transactional emails
-  phone: '+91 98765 43210',
   instagram: 'https://www.instagram.com/loop__nd__love?utm_source=ig_web_button_share_sheet&jplx=ZDNlZDc0MzIxNw==',
   instagramHandle: '@loop__nd__love',
   location: 'Tamil Nadu, India',

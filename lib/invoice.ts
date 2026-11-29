@@ -55,7 +55,7 @@ export function generateInvoicePDF(order: Order): jsPDF {
   doc.setFontSize(8);
   doc.setTextColor(grayText);
   doc.text(`Email: ${siteConfig.contactEmail} | Instagram: ${siteConfig.instagramHandle}`, headerTextX, 31.5);
-  doc.text(`${siteConfig.location} | Phone: ${siteConfig.phone}`, headerTextX, 36);
+  doc.text(`${siteConfig.location} | Handcrafted Crochet Boutique`, headerTextX, 36);
 
   // Invoice Title & Meta (Right Column)
   doc.setFont('helvetica', 'bold');

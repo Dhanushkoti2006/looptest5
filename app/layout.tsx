@@ -5,7 +5,6 @@ import { CartProvider } from '@/lib/CartContext';
 import { AuthProvider } from '@/lib/AuthContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import WhatsAppButton from '@/components/WhatsAppButton';
 
 export const metadata: Metadata = {
   title: 'Loop & Love | Artisanal Handmade Crochet Boutique',
@@ -39,7 +38,6 @@ export default function RootLayout({
             <Navbar />
             <main className="flex-grow">{children}</main>
             <Footer />
-            <WhatsAppButton />
           </CartProvider>
         </AuthProvider>
       </body>

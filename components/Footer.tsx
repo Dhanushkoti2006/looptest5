@@ -105,15 +105,36 @@ export default function Footer() {
             </p>
             <div className="pt-2 text-xs text-brand-300 space-y-1.5">
               <div className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-emerald-400" />
-                <span>WhatsApp: +91 98765 43210 (10 AM - 7 PM)</span>
+                <MessageSquare className="w-4 h-4 text-pink-300 shrink-0" />
+                <span>
+                  Instagram:{' '}
+                  <a
+                    href={siteConfig.instagram}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline text-cream-200 font-semibold"
+                  >
+                    {siteConfig.instagramHandle}
+                  </a>
+                </span>
               </div>
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-brand-300" />
+                <Mail className="w-4 h-4 text-brand-300 shrink-0" />
                 <a href={`mailto:${siteConfig.contactEmail}`} className="hover:underline text-cream-200">
                   {siteConfig.contactEmail}
                 </a>
               </div>
+              <p className="text-[11px] text-cream-300/90 pt-1">
+                💐 Bulk / return gift orders? DM us on{' '}
+                <a
+                  href={siteConfig.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold text-white"
+                >
+                  Instagram {siteConfig.instagramHandle}
+                </a>
+              </p>
             </div>
           </div>
 
