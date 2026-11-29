@@ -35,28 +35,121 @@ function TrackOrderContent() {
 
   const [orderIdInput, setOrderIdInput] = useState(idParam || 'LL-2026-1001');
   const [order, setOrder] = useState<Order | null>(null);
+  const [customOrder, setCustomOrder] = useState<any | null>(null);
+  const [payingCustom, setPayingCustom] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const fetchOrder = (searchId: string) => {
-    if (!searchId.trim()) return;
+  const fetchOrder = async (searchId: string) => {
+    const clean = searchId.trim();
+    if (!clean) return;
     setLoading(true);
     setErrorMsg('');
 
-    fetch(`/api/orders?orderNumber=${encodeURIComponent(searchId.trim())}`)
-      .then((res) => res.json())
-      .then((data) => {
+    try {
+      if (clean.toUpperCase().startsWith('CR-')) {
+        const res = await fetch(`/api/custom-orders?requestNumber=${encodeURIComponent(clean)}`);
+        const data = await res.json();
+        if (data.success && data.customOrder) {
+          setOrder(null);
+          setCustomOrder(data.customOrder);
+        } else {
+          setOrder(null);
+          setCustomOrder(null);
+          setErrorMsg(data.message || 'No custom order found with this Request ID.');
+        }
+      } else {
+        const res = await fetch(`/api/orders?orderNumber=${encodeURIComponent(clean)}`);
+        const data = await res.json();
         if (data.success && data.order) {
+          setCustomOrder(null);
           setOrder(data.order);
         } else {
           setOrder(null);
+          setCustomOrder(null);
           setErrorMsg(data.message || 'No order found with this Order ID.');
         }
-      })
-      .catch(() => {
-        setErrorMsg('Error retrieving order details.');
-      })
-      .finally(() => setLoading(false));
+      }
+    } catch {
+      setErrorMsg('Error retrieving order details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePayCustomOrder = async (co: any) => {
+    setPayingCustom(true);
+    try {
+      const createRes = await fetch('/api/custom-orders/pay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create_order', customOrderId: co.id }),
+      });
+      const createData = await createRes.json();
+      if (!createRes.ok || !createData.success) {
+        alert(createData.message || 'Unable to initiate payment.');
+        setPayingCustom(false);
+        return;
+      }
+
+      const rzp = (window as any).Razorpay;
+      if (rzp && createData.key && createData.key !== 'rzp_test_placeholder') {
+        const options: any = {
+          key: createData.key,
+          amount: createData.amount,
+          currency: createData.currency || 'INR',
+          name: 'Loop & Love Crochet',
+          description: `Custom Order #${co.requestNumber}`,
+          image: '/images/loop-and-love-logo.jpg',
+          handler: async (response: any) => {
+            const verifyRes = await fetch('/api/custom-orders/pay', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'verify_payment',
+                customOrderId: co.id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (verifyData.success) {
+              alert('Payment verified! Your custom order is now in production.');
+              fetchOrder(co.requestNumber);
+            } else {
+              alert(verifyData.message || 'Payment verification failed.');
+            }
+            setPayingCustom(false);
+          },
+          modal: { ondismiss: () => setPayingCustom(false) },
+          prefill: { name: co.customerName, email: co.email, contact: co.phone },
+          theme: { color: '#9D7BB0' },
+        };
+        if (createData.razorpayOrderId) options.order_id = createData.razorpayOrderId;
+        new rzp(options).open();
+      } else {
+        const verifyRes = await fetch('/api/custom-orders/pay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'verify_payment',
+            customOrderId: co.id,
+            razorpayPaymentId: `pay_sim_${Date.now()}`,
+            razorpaySignature: `sig_sim_${Date.now()}`,
+          }),
+        });
+        const verifyData = await verifyRes.json();
+        if (verifyData.success) {
+          alert('Payment confirmed! Your custom order is now in production.');
+          fetchOrder(co.requestNumber);
+        }
+        setPayingCustom(false);
+      }
+    } catch {
+      alert('Payment failed. Please try again.');
+      setPayingCustom(false);
+    }
   };
 
   useEffect(() => {
@@ -117,6 +210,63 @@ function TrackOrderContent() {
         <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl flex items-center gap-2 mb-6">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {customOrder && (
+        <div className="bg-white rounded-3xl border border-canvas-border p-6 sm:p-10 shadow-cozy space-y-6 animate-in fade-in mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-canvas-border gap-4">
+            <div>
+              <span className="text-xs font-bold text-brand-500 uppercase tracking-wider block">Custom Crochet Request</span>
+              <h2 className="font-serif text-2xl font-bold text-brand-900">#{customOrder.requestNumber}</h2>
+              <span className="text-xs text-gray-500">
+                {customOrder.productType} • Submitted on {new Date(customOrder.createdAt).toLocaleDateString('en-IN', { dateStyle: 'long' })}
+              </span>
+            </div>
+            <span className="px-3.5 py-1.5 rounded-full bg-brand-100 text-brand-800 text-xs font-bold uppercase self-start sm:self-auto">
+              {customOrder.isPaid ? 'Paid • In Production' : String(customOrder.status || 'pending').replace(/_/g, ' ')}
+            </span>
+          </div>
+
+          <div className="text-xs text-gray-700 space-y-2">
+            <p><strong>Colors:</strong> {customOrder.preferredColors} • <strong>Size:</strong> {customOrder.preferredSize} • <strong>Qty:</strong> {customOrder.quantity}</p>
+            <p><strong>Target Date:</strong> {customOrder.requiredDeliveryDate}</p>
+            <p className="whitespace-pre-wrap leading-relaxed pt-1">{customOrder.description}</p>
+          </div>
+
+          {customOrder.referenceImages && customOrder.referenceImages.length > 0 && (
+            <div className="flex items-center gap-3">
+              <img src={customOrder.referenceImages[0]} alt="Reference" className="w-20 h-20 rounded-2xl object-cover border border-canvas-border" />
+              <span className="text-xs text-gray-500">Uploaded Reference Photo</span>
+            </div>
+          )}
+
+          {customOrder.adminNotes && (
+            <div className="p-4 rounded-2xl bg-canvas-subtle border border-canvas-border text-xs text-gray-700">
+              <strong className="text-brand-900 block mb-1">Artisan Update / Quote Details:</strong>
+              {customOrder.adminNotes}
+            </div>
+          )}
+
+          <div className="pt-4 border-t border-canvas-border flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="text-xs text-gray-400 block">Quoted Amount</span>
+              <span className="font-serif text-2xl font-bold text-brand-900">
+                {customOrder.quotationAmount ? `₹${Number(customOrder.quotationAmount).toLocaleString('en-IN')}` : 'Awaiting Quote'}
+              </span>
+            </div>
+
+            {(customOrder.status === 'accepted' || customOrder.status === 'quoted') && Number(customOrder.quotationAmount) > 0 && !customOrder.isPaid && (
+              <button
+                type="button"
+                onClick={() => handlePayCustomOrder(customOrder)}
+                disabled={payingCustom}
+                className="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-cozy transition-all disabled:opacity-50"
+              >
+                {payingCustom ? 'Opening Razorpay...' : `Pay ₹${Number(customOrder.quotationAmount).toLocaleString('en-IN')} via Razorpay`}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
