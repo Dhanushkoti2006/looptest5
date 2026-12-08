@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { siteConfig } from '@/src/config/site';
 import { Order, OrderStatus } from '@/lib/types';
+import CustomOrderCheckoutModal from '@/components/CustomOrderCheckoutModal';
 import {
   Package,
   Search,
@@ -36,7 +37,7 @@ function TrackOrderContent() {
   const [orderIdInput, setOrderIdInput] = useState(idParam || 'LL-2026-1001');
   const [order, setOrder] = useState<Order | null>(null);
   const [customOrder, setCustomOrder] = useState<any | null>(null);
-  const [payingCustom, setPayingCustom] = useState(false);
+  const [checkoutCustomOrder, setCheckoutCustomOrder] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -74,81 +75,6 @@ function TrackOrderContent() {
       setErrorMsg('Error retrieving order details.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handlePayCustomOrder = async (co: any) => {
-    setPayingCustom(true);
-    try {
-      const createRes = await fetch('/api/custom-orders/pay', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'create_order', customOrderId: co.id }),
-      });
-      const createData = await createRes.json();
-      if (!createRes.ok || !createData.success) {
-        alert(createData.message || 'Unable to initiate payment.');
-        setPayingCustom(false);
-        return;
-      }
-
-      const rzp = (window as any).Razorpay;
-      if (rzp && createData.key && createData.key !== 'rzp_test_placeholder') {
-        const options: any = {
-          key: createData.key,
-          amount: createData.amount,
-          currency: createData.currency || 'INR',
-          name: 'Loop & Love Crochet',
-          description: `Custom Order #${co.requestNumber}`,
-          image: '/images/loop-and-love-logo.jpg',
-          handler: async (response: any) => {
-            const verifyRes = await fetch('/api/custom-orders/pay', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'verify_payment',
-                customOrderId: co.id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              }),
-            });
-            const verifyData = await verifyRes.json();
-            if (verifyData.success) {
-              alert('Payment verified! Your custom order is now in production.');
-              fetchOrder(co.requestNumber);
-            } else {
-              alert(verifyData.message || 'Payment verification failed.');
-            }
-            setPayingCustom(false);
-          },
-          modal: { ondismiss: () => setPayingCustom(false) },
-          prefill: { name: co.customerName, email: co.email, contact: co.phone },
-          theme: { color: '#9D7BB0' },
-        };
-        if (createData.razorpayOrderId) options.order_id = createData.razorpayOrderId;
-        new rzp(options).open();
-      } else {
-        const verifyRes = await fetch('/api/custom-orders/pay', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'verify_payment',
-            customOrderId: co.id,
-            razorpayPaymentId: `pay_sim_${Date.now()}`,
-            razorpaySignature: `sig_sim_${Date.now()}`,
-          }),
-        });
-        const verifyData = await verifyRes.json();
-        if (verifyData.success) {
-          alert('Payment confirmed! Your custom order is now in production.');
-          fetchOrder(co.requestNumber);
-        }
-        setPayingCustom(false);
-      }
-    } catch {
-      alert('Payment failed. Please try again.');
-      setPayingCustom(false);
     }
   };
 
@@ -241,10 +167,17 @@ function TrackOrderContent() {
             </div>
           )}
 
+          {customOrder.deliveryAddress && (
+            <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900">
+              <strong className="block mb-1">Confirmed Delivery Address:</strong>
+              {customOrder.deliveryAddress}
+            </div>
+          )}
+
           {customOrder.adminNotes && (
             <div className="p-4 rounded-2xl bg-canvas-subtle border border-canvas-border text-xs text-gray-700">
               <strong className="text-brand-900 block mb-1">Artisan Update / Quote Details:</strong>
-              {customOrder.adminNotes}
+              {customOrder.cleanAdminNotes || customOrder.adminNotes}
             </div>
           )}
 
@@ -259,15 +192,30 @@ function TrackOrderContent() {
             {(customOrder.status === 'accepted' || customOrder.status === 'quoted') && Number(customOrder.quotationAmount) > 0 && !customOrder.isPaid && (
               <button
                 type="button"
-                onClick={() => handlePayCustomOrder(customOrder)}
-                disabled={payingCustom}
-                className="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-cozy transition-all disabled:opacity-50"
+                onClick={() => setCheckoutCustomOrder(customOrder)}
+                className="px-6 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-cozy transition-all"
               >
-                {payingCustom ? 'Opening Razorpay...' : `Pay ₹${Number(customOrder.quotationAmount).toLocaleString('en-IN')} via Razorpay`}
+                Enter Delivery Address & Pay ₹{Number(customOrder.quotationAmount).toLocaleString('en-IN')}
               </button>
             )}
           </div>
         </div>
+      )}
+
+      {checkoutCustomOrder && (
+        <CustomOrderCheckoutModal
+          customOrder={checkoutCustomOrder}
+          onClose={() => setCheckoutCustomOrder(null)}
+          onSuccess={({ orderId, message }) => {
+            setCheckoutCustomOrder(null);
+            if (orderId) {
+              window.location.href = `/order-success?orderId=${orderId}`;
+            } else {
+              alert(message || 'Payment verified! Your custom crochet order is now confirmed.');
+              fetchOrder(checkoutCustomOrder.requestNumber);
+            }
+          }}
+        />
       )}
 
       {order && (

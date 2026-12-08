@@ -64,7 +64,8 @@ export default function AdminCustomOrdersPage() {
     setSelectedStatus(normalized === 'pending' ? 'accepted' : normalized);
     setQuoteAmount(req.quotationAmount || req.quotation?.quoteAmount || 2499);
     setAdminNotes(
-      req.adminNotes ||
+      req.cleanAdminNotes ||
+        req.adminNotes ||
         `Handmade ${req.productType} (${req.preferredColors || 'requested colors'}). Ready for crafting upon payment.`
     );
   };
@@ -291,6 +292,26 @@ export default function AdminCustomOrdersPage() {
                 </p>
               )}
             </div>
+
+            {/* CONFIRMED DELIVERY ADDRESS (IF PAID) */}
+            {activeRequest.deliveryAddress && (
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs space-y-1.5">
+                <p className="font-bold text-emerald-900 uppercase tracking-wider text-[10px]">
+                  Confirmed Delivery Address & Payment
+                </p>
+                <p className="text-emerald-950 font-medium">{activeRequest.deliveryAddress}</p>
+                {activeRequest.deliveryNote && (
+                  <p className="text-emerald-800">
+                    <strong>Delivery Note:</strong> {activeRequest.deliveryNote}
+                  </p>
+                )}
+                {activeRequest.razorpayPaymentId && (
+                  <p className="text-emerald-800 font-mono text-[11px]">
+                    Razorpay Txn ID: {activeRequest.razorpayPaymentId}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* REFERENCE IMAGE PREVIEW */}
             {activeRequest.referenceImages && activeRequest.referenceImages.length > 0 && (

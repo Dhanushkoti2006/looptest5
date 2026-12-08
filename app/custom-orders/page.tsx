@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
 import { siteConfig } from '@/src/config/site';
+import CustomOrderCheckoutModal from '@/components/CustomOrderCheckoutModal';
 import {
   Wand2,
   Sparkles,
@@ -21,7 +22,15 @@ import {
 export default function CustomOrdersPage() {
   const { user } = useAuth();
 
-  const [customerName, setCustomerName] = useState(user?.name || '');
+  const getRealUserName = (u: typeof user) => {
+    if (!u?.name) return '';
+    const prefix = u.email ? u.email.split('@')[0].toLowerCase() : '';
+    if (prefix && u.name.trim().toLowerCase() === prefix) return '';
+    if (u.name.trim().toLowerCase() === 'handmade lover') return '';
+    return u.name;
+  };
+
+  const [customerName, setCustomerName] = useState(() => getRealUserName(user));
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
   const [productType, setProductType] = useState('Custom Bouquet & Flowers');
@@ -44,7 +53,7 @@ export default function CustomOrdersPage() {
   const [uploadError, setUploadError] = useState('');
   const [additionalNotes, setAdditionalNotes] = useState('');
   const [myCustomOrders, setMyCustomOrders] = useState<any[]>([]);
-  const [payingOrderId, setPayingOrderId] = useState<string | null>(null);
+  const [checkoutCustomOrder, setCheckoutCustomOrder] = useState<any | null>(null);
 
   const loadMyCustomOrders = React.useCallback(() => {
     if (!user?.id && !user?.email) return;
@@ -90,89 +99,6 @@ export default function CustomOrdersPage() {
     } finally {
       setUploadingImage(false);
       e.target.value = '';
-    }
-  };
-
-  const handlePayCustomOrder = async (order: any) => {
-    setPayingOrderId(order.id);
-    try {
-      const createRes = await fetch('/api/custom-orders/pay', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'create_order', customOrderId: order.id }),
-      });
-      const createData = await createRes.json();
-      if (!createRes.ok || !createData.success) {
-        alert(createData.message || 'Unable to initiate payment.');
-        setPayingOrderId(null);
-        return;
-      }
-
-      const rzp = (window as any).Razorpay;
-      if (rzp && createData.key && createData.key !== 'rzp_test_placeholder') {
-        const options: any = {
-          key: createData.key,
-          amount: createData.amount,
-          currency: createData.currency || 'INR',
-          name: 'Loop & Love Crochet',
-          description: `Custom Order #${order.requestNumber}`,
-          image: '/images/loop-and-love-logo.jpg',
-          handler: async (response: any) => {
-            const verifyRes = await fetch('/api/custom-orders/pay', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'verify_payment',
-                customOrderId: order.id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpaySignature: response.razorpay_signature,
-              }),
-            });
-            const verifyData = await verifyRes.json();
-            if (verifyData.success) {
-              alert('Payment verified! Your custom crochet order is now in production.');
-              loadMyCustomOrders();
-            } else {
-              alert(verifyData.message || 'Payment verification failed.');
-            }
-            setPayingOrderId(null);
-          },
-          modal: {
-            ondismiss: () => setPayingOrderId(null),
-          },
-          prefill: {
-            name: order.customerName,
-            email: order.email,
-            contact: order.phone,
-          },
-          theme: { color: '#9D7BB0' },
-        };
-        if (createData.razorpayOrderId) options.order_id = createData.razorpayOrderId;
-        const rzpInstance = new rzp(options);
-        rzpInstance.open();
-      } else {
-        // Test fallback
-        const verifyRes = await fetch('/api/custom-orders/pay', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'verify_payment',
-            customOrderId: order.id,
-            razorpayPaymentId: `pay_sim_${Date.now()}`,
-            razorpaySignature: `sig_sim_${Date.now()}`,
-          }),
-        });
-        const verifyData = await verifyRes.json();
-        if (verifyData.success) {
-          alert('Payment confirmed! Your custom crochet order is now in production.');
-          loadMyCustomOrders();
-        }
-        setPayingOrderId(null);
-      }
-    } catch {
-      alert('Payment failed. Please try again.');
-      setPayingOrderId(null);
     }
   };
 
@@ -659,10 +585,17 @@ export default function CustomOrdersPage() {
                     </div>
                   )}
 
+                  {co.deliveryAddress && (
+                    <div className="p-3 rounded-2xl bg-emerald-50/70 text-xs text-emerald-900 border border-emerald-200">
+                      <strong className="block mb-0.5">Confirmed Delivery Address:</strong>
+                      {co.deliveryAddress}
+                    </div>
+                  )}
+
                   {co.adminNotes && (
                     <div className="p-3 rounded-2xl bg-canvas-subtle text-xs text-gray-700 border border-canvas-border">
                       <strong className="text-brand-900 block mb-0.5">Artisan Note:</strong>
-                      {co.adminNotes}
+                      {co.cleanAdminNotes || co.adminNotes}
                     </div>
                   )}
 
@@ -677,11 +610,10 @@ export default function CustomOrdersPage() {
                     {canPay && (
                       <button
                         type="button"
-                        onClick={() => handlePayCustomOrder(co)}
-                        disabled={payingOrderId === co.id}
-                        className="px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-cozy transition-all disabled:opacity-50"
+                        onClick={() => setCheckoutCustomOrder(co)}
+                        className="px-5 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-cozy transition-all"
                       >
-                        {payingOrderId === co.id ? 'Opening Razorpay...' : `Pay ₹${Number(co.quotationAmount).toLocaleString('en-IN')} Now`}
+                        Enter Delivery Address & Pay ₹{Number(co.quotationAmount).toLocaleString('en-IN')}
                       </button>
                     )}
                   </div>
@@ -690,6 +622,22 @@ export default function CustomOrdersPage() {
             })}
           </div>
         </div>
+      )}
+
+      {checkoutCustomOrder && (
+        <CustomOrderCheckoutModal
+          customOrder={checkoutCustomOrder}
+          onClose={() => setCheckoutCustomOrder(null)}
+          onSuccess={({ orderId, message }) => {
+            setCheckoutCustomOrder(null);
+            if (orderId) {
+              window.location.href = `/order-success?orderId=${orderId}`;
+            } else {
+              alert(message || 'Payment verified! Your custom crochet order is now confirmed.');
+              loadMyCustomOrders();
+            }
+          }}
+        />
       )}
     </div>
   );

@@ -44,11 +44,40 @@ function parseDescriptionSpecs(rawDescription: string) {
   };
 }
 
+function parseAdminNotesMetadata(rawNotes: string) {
+  const lines = (rawNotes || '').split('\n');
+  const cleanLines: string[] = [];
+  let deliveryAddress = '';
+  let deliveryNote = '';
+  let razorpayPaymentId = '';
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('[Delivery Details:') && trimmed.endsWith(']')) {
+      deliveryAddress = trimmed.slice('[Delivery Details:'.length, -1).trim();
+    } else if (trimmed.startsWith('[Delivery Note:') && trimmed.endsWith(']')) {
+      deliveryNote = trimmed.slice('[Delivery Note:'.length, -1).trim();
+    } else if (trimmed.startsWith('[Paid via Razorpay:') && trimmed.endsWith(']')) {
+      razorpayPaymentId = trimmed.slice('[Paid via Razorpay:'.length, -1).trim();
+    } else if (trimmed) {
+      cleanLines.push(trimmed);
+    }
+  }
+
+  return {
+    cleanAdminNotes: cleanLines.join('\n').trim(),
+    deliveryAddress,
+    deliveryNote,
+    razorpayPaymentId,
+  };
+}
+
 function formatCustomOrder(row: any) {
   if (!row) return null;
   const parsed = parseDescriptionSpecs(row.description || '');
   const adminNotes = row.admin_notes || '';
-  const isPaid = adminNotes.includes('[Paid via Razorpay:') || row.status === 'in_progress' || row.status === 'completed';
+  const notesMeta = parseAdminNotesMetadata(adminNotes);
+  const isPaid = Boolean(notesMeta.razorpayPaymentId) || adminNotes.includes('[Paid via Razorpay:') || row.status === 'in_progress' || row.status === 'completed';
 
   return {
     id: row.id,
@@ -69,6 +98,10 @@ function formatCustomOrder(row: any) {
     budgetRange: row.budget_range,
     status: row.status || 'pending',
     adminNotes,
+    cleanAdminNotes: notesMeta.cleanAdminNotes,
+    deliveryAddress: notesMeta.deliveryAddress,
+    deliveryNote: notesMeta.deliveryNote,
+    razorpayPaymentId: notesMeta.razorpayPaymentId,
     isPaid,
     quotationAmount: row.quotation_amount ? Number(row.quotation_amount) : null,
     quotation: row.quotation_amount
