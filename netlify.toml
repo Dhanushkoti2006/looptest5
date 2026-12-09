@@ -2,14 +2,10 @@
   command = "npm run build"
   publish = ".next"
 
+[build.environment]
+  NODE_VERSION = "20"
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_RAZORPAY_KEY_ID,RAZORPAY_KEY_ID,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_CONTACT_EMAIL,NEXT_PUBLIC_SITE_URL,ADMIN_NOTIFICATION_EMAIL,ADMIN_NOTIFICATION_EMAILS,EMAIL_FROM"
+  SECRETS_SCAN_OMIT_PATHS = ".netlify/**,.next/cache/**,.next/required-server-files.json"
+
 [[plugins]]
   package = "@netlify/plugin-nextjs"
-
-[context.production]
-  environment = { NODE_VERSION = "20" }
-
-[context.deploy-preview]
-  environment = { NODE_VERSION = "20" }
-
-[context.branch-deploy]
-  environment = { NODE_VERSION = "20" }
