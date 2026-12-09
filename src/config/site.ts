@@ -12,7 +12,7 @@ export const siteConfig = {
     .split(',')
     .map((e) => e.trim())
     .filter(Boolean),
-  emailSender: 'notifications@loopandlove.in', // Verified domain sender for transactional emails
+  emailSender: 'notifications@auth.loopandlove.in', // Verified Resend subdomain sender for transactional emails
   instagram: 'https://www.instagram.com/loop__nd__love?utm_source=ig_web_button_share_sheet&jplx=ZDNlZDc0MzIxNw==',
   instagramHandle: '@loop__nd__love',
   location: 'Tamil Nadu, India',
