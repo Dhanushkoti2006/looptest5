@@ -293,13 +293,13 @@ export async function POST(req: Request) {
     // 5. RAZORPAY INTEGRATION STUB
     const razorpayOrderId = await createRazorpayOrderStub(calculatedTotal * 100, orderNumber);
 
-    // 6. INSERT ORDER RECORD (Admin client / Service role)
+    // 6. INSERT ORDER RECORD (Pending until Razorpay verification completes)
     const { data: newOrder, error: orderInsertErr } = await (adminSupabase.from('orders') as any)
       .insert({
         order_number: orderNumber,
         user_id: userId || null,
-        status: 'paid',
-        payment_status: razorpayOrderId ? 'pending' : 'paid',
+        status: 'pending_payment',
+        payment_status: 'pending',
         razorpay_order_id: razorpayOrderId,
         subtotal: calculatedSubtotal,
         delivery_fee: calculatedDeliveryFee,
@@ -355,57 +355,17 @@ export async function POST(req: Request) {
 
     await (adminSupabase.from('order_items') as any).insert(itemRecords);
 
-    // 8. LOG IN ORDER STATUS HISTORY
+    // 8. LOG IN ORDER STATUS HISTORY (Pending payment until verified)
     await (adminSupabase.from('order_status_history') as any).insert({
       order_id: newOrder.id,
-      status: 'paid',
-      notes: `Order created and confirmed. Delivery method: ${activeZone.deliveryMethod === 'local_own' ? 'Local Hand Delivery' : 'Courier'}`,
+      status: 'pending_payment',
+      notes: `Order initialized (${activeZone.deliveryMethod === 'local_own' ? 'Local Hand Delivery' : 'Courier'}). Awaiting Razorpay payment verification.`,
       changed_by: userId || null,
     });
 
-    // 9. DEDUCT PRODUCT STOCK
-    for (const vi of validatedItems) {
-      const { data: curProd } = await (adminSupabase.from('products') as any)
-        .select('stock')
-        .eq('id', vi.productId)
-        .single();
-
-      if (curProd) {
-        const remaining = Math.max(0, (curProd.stock || 0) - vi.quantity);
-        await (adminSupabase.from('products') as any)
-          .update({ stock: remaining })
-          .eq('id', vi.productId);
-      }
-    }
-
-    // 10. CLEAR USER CART IN SUPABASE
-    if (userId) {
-      try {
-        const { data: cartData } = await (adminSupabase.from('carts') as any)
-          .select('id')
-          .eq('user_id', userId)
-          .maybeSingle();
-
-        if (cartData) {
-          await (adminSupabase.from('cart_items') as any).delete().eq('cart_id', cartData.id);
-        }
-      } catch (cartErr) {
-        console.warn('Error clearing user cart:', cartErr);
-      }
-    }
-
-    // 11. ASYNC ADMIN NOTIFICATION
-    notifyAdminsNewOrder({
-      orderNumber: newOrder.order_number,
-      customerName: newOrder.shipping_full_name,
-      customerEmail: newOrder.customer_email || undefined,
-      totalAmount: calculatedTotal,
-      itemsCount: validatedItems.reduce((acc, it) => acc + it.quantity, 0),
-    }).catch((notifErr) => console.warn('Admin order notification error:', notifErr));
-
     return NextResponse.json({
       success: true,
-      message: 'Order created successfully.',
+      message: 'Order initialized. Complete Razorpay payment to confirm.',
       order: {
         id: newOrder.id,
         orderNumber: newOrder.order_number,

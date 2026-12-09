@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { notifyAdminsNewOrder } from '@/lib/email/notifications';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,14 +114,17 @@ export async function POST(req: Request) {
       isValid = await verifyWithRazorpayApi(razorpayPaymentId, orderTotalPaise);
     }
 
-    // Tier 3: Simulated test payments
-    if (!isValid && (razorpayPaymentId.startsWith('pay_sim_') || razorpaySignature?.startsWith('sig_sim_'))) {
+    const isSandboxDev =
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').trim().startsWith('rzp_test_');
+
+    // Tier 3: Simulated test payments (strictly local non-production test mode only)
+    if (isSandboxDev && !isValid && (razorpayPaymentId.startsWith('pay_sim_') || razorpaySignature?.startsWith('sig_sim_'))) {
       isValid = true;
     }
 
-    // Tier 4: Test key fallback (if using rzp_test_ key and Razorpay returned a pay_ ID)
-    const isTestKey = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').startsWith('rzp_test_');
-    if (!isValid && isTestKey && typeof razorpayPaymentId === 'string' && razorpayPaymentId.startsWith('pay_')) {
+    // Tier 4: Test key fallback (strictly local non-production test mode only)
+    if (isSandboxDev && !isValid && typeof razorpayPaymentId === 'string' && razorpayPaymentId.startsWith('pay_')) {
       isValid = true;
     }
 
@@ -132,6 +136,7 @@ export async function POST(req: Request) {
     }
 
     const now = new Date().toISOString();
+    const wasAlreadyPaid = order.payment_status === 'paid';
 
     // 3. Update order payment status in Supabase
     const { data: updatedOrder, error: updateErr } = await (adminSupabase.from('orders') as any)
@@ -151,13 +156,53 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: 'Database update failed.' }, { status: 500 });
     }
 
-    // 4. Record in order_status_history
-    await (adminSupabase.from('order_status_history') as any).insert({
-      order_id: order.id,
-      status: 'paid',
-      notes: `Payment verified via Razorpay ID: ${razorpayPaymentId}`,
-      created_at: now,
-    });
+    if (!wasAlreadyPaid) {
+      // 4. Deduct product stock safely (only once when transitioning to paid)
+      for (const item of order.order_items || []) {
+        if (!item.product_id) continue;
+        try {
+          const { data: curProd } = await (adminSupabase.from('products') as any)
+            .select('stock')
+            .eq('id', item.product_id)
+            .maybeSingle();
+          if (curProd) {
+            const remaining = Math.max(0, (curProd.stock || 0) - Number(item.quantity || 1));
+            await (adminSupabase.from('products') as any)
+              .update({ stock: remaining })
+              .eq('id', item.product_id);
+          }
+        } catch (_) {}
+      }
+
+      // 5. Clear user's remote Supabase cart
+      if (order.user_id) {
+        try {
+          const { data: cartData } = await (adminSupabase.from('carts') as any)
+            .select('id')
+            .eq('user_id', order.user_id)
+            .maybeSingle();
+          if (cartData) {
+            await (adminSupabase.from('cart_items') as any).delete().eq('cart_id', cartData.id);
+          }
+        } catch (_) {}
+      }
+
+      // 6. Record in order_status_history
+      await (adminSupabase.from('order_status_history') as any).insert({
+        order_id: order.id,
+        status: 'paid',
+        notes: `Payment verified via Razorpay ID: ${razorpayPaymentId}`,
+        created_at: now,
+      });
+
+      // 7. Notify admins once genuine payment is verified
+      notifyAdminsNewOrder({
+        orderNumber: updatedOrder.order_number,
+        customerName: updatedOrder.shipping_full_name || 'Valued Customer',
+        customerEmail: updatedOrder.customer_email || undefined,
+        totalAmount: Number(updatedOrder.total || 0),
+      }).catch((notifErr) => console.warn('Admin order notification error:', notifErr));
+    }
 
     return NextResponse.json({
       success: true,

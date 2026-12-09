@@ -23,10 +23,10 @@ export default function RazorpayButton() {
       <div className="bg-white p-8 sm:p-10 rounded-3xl border border-canvas-border shadow-cozy text-center max-w-md w-full space-y-6">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
-            🧪 Razorpay Test Mode
+            🔒 Verified Razorpay Checkout
           </span>
           <h2 className="font-serif text-2xl font-bold text-brand-900 mt-3">Loop & Love Checkout</h2>
-          <p className="text-xs text-gray-500 mt-1">Pay securely via official Razorpay test payment button</p>
+          <p className="text-xs text-gray-500 mt-1">Pay securely via official Razorpay payment button</p>
         </div>
 
         <form ref={formRef} className="flex justify-center min-h-[45px] items-center" />

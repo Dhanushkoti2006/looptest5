@@ -7,9 +7,15 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://loopandlove.in'),
   title: 'Loop & Love | Artisanal Handmade Crochet Boutique',
   description:
     'Handmade with Love, Just for You. Discover everlasting crochet flower bouquets, granny square bags, adorable plush amigurumi, and custom bespoke gifts.',
+  openGraph: {
+    url: 'https://loopandlove.in',
+    siteName: 'Loop & Love',
+    type: 'website',
+  },
   icons: {
     icon: '/images/loop-and-love-logo.jpg',
   },

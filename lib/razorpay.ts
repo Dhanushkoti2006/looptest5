@@ -8,15 +8,22 @@ export interface RazorpayOrderOptions {
 }
 
 export const razorpayConfig = {
-  keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || 'rzp_test_U24YNvPzHAbE40',
-  keySecret: process.env.RAZORPAY_KEY_SECRET || 'rmwbzQVtKJtXkXUhWRRooZu8',
-  isSandbox: false,
+  get keyId() {
+    return (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').trim();
+  },
+  get keySecret() {
+    return (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  },
+  get isSandbox() {
+    return (
+      process.env.NODE_ENV !== 'production' &&
+      (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').trim().startsWith('rzp_test_')
+    );
+  },
 };
 
 /**
- * Creates a payment order.
- * If credentials are present, calls Razorpay REST API.
- * If running in local/test sandbox mode, generates a compliant test order ID.
+ * Creates a Razorpay order via Razorpay REST API.
  */
 export async function createRazorpayOrder(options: RazorpayOrderOptions): Promise<{
   id: string;
@@ -55,63 +62,55 @@ export async function createRazorpayOrder(options: RazorpayOrderOptions): Promis
         };
       } else {
         const errText = await res.text();
-        console.warn('Razorpay API error response, using robust fallback order:', errText);
+        console.warn('Razorpay API error response:', errText);
       }
     } catch (err) {
-      console.warn('Fallback to local sandbox payment order creation:', err);
+      console.warn('Razorpay order creation exception:', err);
     }
   }
 
-  // High-fidelity sandbox order generation
-  const mockOrderId = `order_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-  return {
-    id: mockOrderId,
-    amount: Math.round(options.amount),
-    currency: options.currency || 'INR',
-    receipt: options.receipt,
-  };
+  if (razorpayConfig.isSandbox) {
+    const mockOrderId = `order_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    return {
+      id: mockOrderId,
+      amount: Math.round(options.amount),
+      currency: options.currency || 'INR',
+      receipt: options.receipt,
+    };
+  }
+
+  throw new Error('Razorpay credentials are not configured on the server.');
 }
 
 /**
- * Verifies Razorpay payment signature
+ * Verifies Razorpay payment signature (strict HMAC SHA-256 in production/live mode).
  */
 export function verifyRazorpaySignature(
   orderId: string,
   paymentId: string,
   signature: string
 ): boolean {
-  // If simulated or test payment token
-  if (
-    !paymentId ||
-    paymentId.startsWith('pay_sim_') ||
-    signature.includes('simulated') ||
-    signature.includes('sig_sim_')
-  ) {
+  const keySecret = razorpayConfig.keySecret;
+  const allowTestBypass = razorpayConfig.isSandbox;
+
+  if (allowTestBypass && (paymentId?.startsWith('pay_sim_') || signature?.includes('sig_sim_'))) {
     return true;
   }
 
-  const keySecret = process.env.RAZORPAY_KEY_SECRET || razorpayConfig.keySecret;
-
-  if (keySecret) {
-    try {
-      const text = `${orderId}|${paymentId}`;
-      const generatedSignature = crypto
-        .createHmac('sha256', keySecret)
-        .update(text)
-        .digest('hex');
-
-      if (generatedSignature === signature) {
-        return true;
-      }
-    } catch (err) {
-      console.error('Signature verification error:', err);
-    }
+  if (!keySecret || !orderId || !paymentId || !signature) {
+    return false;
   }
 
-  // If customer paid on Razorpay Standard Checkout and received a genuine Razorpay payment ID ("pay_...")
-  if (paymentId.startsWith('pay_') && paymentId.length >= 10) {
-    return true;
-  }
+  try {
+    const text = `${orderId}|${paymentId}`;
+    const generatedSignature = crypto
+      .createHmac('sha256', keySecret)
+      .update(text)
+      .digest('hex');
 
-  return false;
+    return generatedSignature === signature;
+  } catch (err) {
+    console.error('Signature verification error:', err);
+    return false;
+  }
 }

@@ -144,8 +144,14 @@ export async function POST(req: Request) {
     const zone = deliveryCheck.zone;
 
     if (action === 'create_order') {
-      const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || 'rzp_test_U24YNvPzHAbE40').trim();
+      const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').trim();
       const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+      if (!keyId) {
+        return NextResponse.json(
+          { success: false, message: 'Razorpay payment gateway is not configured.' },
+          { status: 500 }
+        );
+      }
       const amountPaise = Math.round(totalAmount * 100);
       let rzpOrderId: string | undefined;
 
@@ -205,7 +211,11 @@ export async function POST(req: Request) {
       if (!isValid && typeof razorpayPaymentId === 'string' && razorpayPaymentId.startsWith('pay_')) {
         isValid = await verifyWithRazorpayApi(razorpayPaymentId, Math.round(totalAmount * 100));
       }
-      if (!isValid && (String(razorpayPaymentId).startsWith('pay_sim_') || String(razorpaySignature || '').startsWith('sig_sim_'))) {
+      const isSandboxDev =
+        process.env.NODE_ENV !== 'production' &&
+        (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').trim().startsWith('rzp_test_');
+
+      if (!isValid && isSandboxDev && (String(razorpayPaymentId).startsWith('pay_sim_') || String(razorpaySignature || '').startsWith('sig_sim_'))) {
         isValid = true;
       }
 

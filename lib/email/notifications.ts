@@ -10,29 +10,58 @@ export interface EmailPayload {
 
 /**
  * Transactional email notification dispatcher.
- * Adheres to:
- * - From address: Verified-domain sender (notifications@loopandlove.com), NEVER Gmail.
- * - Reply-To address: Customer contact email (siteConfig.contactEmail: loopandlove77@gmail.com).
- * - Admin notifications: Dispatched to all addresses in ADMIN_NOTIFICATION_EMAILS (siteConfig.adminNotificationEmails).
+ * - Uses Resend HTTPS API when RESEND_API_KEY is configured in production/Netlify.
+ * - From address: EMAIL_FROM or Verified-domain sender (siteConfig.emailSender), NEVER Gmail.
+ * - Reply-To address: Customer contact email or siteConfig.contactEmail.
  */
 export async function sendEmailNotification(payload: EmailPayload): Promise<{ success: boolean; message: string }> {
   const recipients = payload.to
-    ? Array.isArray(payload.to) ? payload.to : [payload.to]
+    ? Array.isArray(payload.to)
+      ? payload.to
+      : [payload.to]
     : siteConfig.adminNotificationEmails;
 
-  const emailData = {
-    from: `Loop & Love <${siteConfig.emailSender}>`,
-    to: recipients,
-    replyTo: payload.replyTo || siteConfig.contactEmail,
-    subject: payload.subject,
-    text: payload.text || '',
-    html: payload.html || '',
-  };
+  const fromAddress = process.env.EMAIL_FROM || `Loop & Love <${siteConfig.emailSender}>`;
+  const replyTo = payload.replyTo || siteConfig.contactEmail;
+  const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
 
-  // Log transactional notification dispatch in server logs
-  console.log(`[Email Dispatch] From: ${emailData.from} | Reply-To: ${emailData.replyTo} | To: ${emailData.to.join(', ')} | Subject: ${emailData.subject}`);
+  if (resendApiKey) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: recipients,
+          reply_to: replyTo,
+          subject: payload.subject,
+          text: payload.text || undefined,
+          html: payload.html || undefined,
+        }),
+      });
 
-  return { success: true, message: `Notification dispatched to ${recipients.join(', ')}` };
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        console.warn('[Resend Email Error]:', res.status, errText);
+        return { success: false, message: `Email provider error (${res.status})` };
+      }
+
+      return { success: true, message: `Email sent to ${recipients.join(', ')}` };
+    } catch (err) {
+      console.warn('[Resend Email Exception]:', err);
+      return { success: false, message: 'Failed to connect to email provider' };
+    }
+  }
+
+  // Fallback for local development when RESEND_API_KEY is not set
+  console.log(
+    `[Email Dispatch - Local Log] From: ${fromAddress} | Reply-To: ${replyTo} | To: ${recipients.join(', ')} | Subject: ${payload.subject}`
+  );
+
+  return { success: true, message: `Notification logged for ${recipients.join(', ')}` };
 }
 
 export async function notifyAdminsNewOrder(
@@ -56,8 +85,8 @@ export async function notifyAdminsNewOrder(
 
   return sendEmailNotification({
     to: siteConfig.adminNotificationEmails,
-    subject: `[New Order] ${orderNumber} - ₹${totalAmount} received from ${customer}`,
-    text: `A new order (${orderNumber}) of ₹${totalAmount} was confirmed from ${customer}. Check Admin Console.`,
+    subject: `[New Paid Order] ${orderNumber} - ₹${totalAmount} received from ${customer}`,
+    text: `A new paid order (${orderNumber}) of ₹${totalAmount} was verified from ${customer}. Check your Admin Console for shipping details.`,
   });
 }
 

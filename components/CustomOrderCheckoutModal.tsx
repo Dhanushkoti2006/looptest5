@@ -331,6 +331,11 @@ export default function CustomOrderCheckoutModal({
       }
 
       const rzp = typeof window !== 'undefined' ? (window as any).Razorpay : null;
+      const isSandboxDev =
+        process.env.NODE_ENV !== 'production' &&
+        typeof createData.key === 'string' &&
+        createData.key.startsWith('rzp_test_');
+
       if (rzp && createData.key && createData.key !== 'rzp_test_placeholder') {
         const options: any = {
           key: createData.key,
@@ -389,8 +394,8 @@ export default function CustomOrderCheckoutModal({
         if (createData.razorpayOrderId) options.order_id = createData.razorpayOrderId;
         const rzpInstance = new rzp(options);
         rzpInstance.open();
-      } else {
-        // Fallback test payment verification when Razorpay SDK unavailable
+      } else if (isSandboxDev) {
+        // Local dev test fallback when Razorpay script is unavailable
         const verifyRes = await fetch('/api/custom-orders/pay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -417,6 +422,9 @@ export default function CustomOrderCheckoutModal({
           setErrorMessage(verifyData.message || 'Payment verification failed.');
           setIsProcessing(false);
         }
+      } else {
+        setErrorMessage('Razorpay checkout script could not load. Please disable ad-blockers or refresh and retry.');
+        setIsProcessing(false);
       }
     } catch {
       setErrorMessage('Network error initiating checkout. Please try again.');

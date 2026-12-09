@@ -424,7 +424,8 @@ export default function CheckoutPage() {
 
       const createdOrder = orderData.order;
       const razorpayConfig = orderData.razorpay;
-      const rzpKey = razorpayConfig?.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_U24YNvPzHAbE40';
+      const rzpKey = razorpayConfig?.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '';
+      const isSandboxDev = process.env.NODE_ENV !== 'production' && rzpKey.startsWith('rzp_test_');
 
       // Ensure Razorpay SDK is ready
       let isRazorpayLoaded = typeof window !== 'undefined' && !!(window as any).Razorpay;
@@ -513,8 +514,8 @@ export default function CheckoutPage() {
           setErrorMessage('Could not open Razorpay checkout. ' + (openErr?.message || 'Please retry.'));
           setIsProcessing(false);
         }
-      } else {
-        // High-fidelity sandbox / test payment completion if Razorpay script is blocked by browser:
+      } else if (isSandboxDev) {
+        // Local dev sandbox fallback only when Razorpay script is blocked
         const simulatedPaymentId = `pay_sim_${Date.now()}`;
         const simulatedSignature = `sig_sim_${Date.now()}_verified`;
 
@@ -538,6 +539,9 @@ export default function CheckoutPage() {
           setErrorMessage(verifyData.message || 'Order completed.');
           setIsProcessing(false);
         }
+      } else {
+        setErrorMessage('Razorpay payment window failed to load. Please disable ad-blockers or check your internet connection and retry.');
+        setIsProcessing(false);
       }
     } catch (err) {
       console.error('Checkout error:', err);
@@ -985,41 +989,33 @@ export default function CheckoutPage() {
               <span className="text-xs font-semibold text-emerald-700">🔒 100% Encrypted</span>
             </h3>
 
-            {/* RAZORPAY TEST MODE BADGE & HELPER */}
-            <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-purple-50/50 to-emerald-50/40 border border-purple-200 text-xs space-y-3 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-bold text-purple-900 flex items-center gap-2">
-                  <span className={`w-2.5 h-2.5 rounded-full ${razorpayReady ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`} />
-                  🧪 Razorpay Test Mode Active
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] bg-purple-100 text-purple-800 font-mono px-2 py-0.5 rounded-full font-semibold">
-                    rzp_test_U24YNvPzHAbE40
+            {/* GATEWAY STATUS CARD (SHOWS SANDBOX HELPER ONLY IN LOCAL TEST MODE) */}
+            {process.env.NODE_ENV !== 'production' && (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').startsWith('rzp_test_') ? (
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 via-purple-50/50 to-emerald-50/40 border border-purple-200 text-xs space-y-3 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold text-purple-900 flex items-center gap-2">
+                    <span className={`w-2.5 h-2.5 rounded-full ${razorpayReady ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`} />
+                    🧪 Razorpay Test Sandbox
                   </span>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${razorpayReady ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                     {razorpayReady ? '● Gateway SDK Ready' : '⏳ Connecting...'}
                   </span>
                 </div>
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  Local test environment active. Test UPI: <strong className="font-mono">success@razorpay</strong>
+                </p>
               </div>
-
-              <p className="text-[11px] text-slate-600 leading-relaxed">
-                This store is running in <strong>Razorpay Test Sandbox</strong>. No real currency is deducted.
-                When you click <strong>Place Order & Pay</strong> below, the official Razorpay test payment window will pop up.
-              </p>
-
-              <div className="pt-2 border-t border-purple-100/80 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-white/80 p-2.5 rounded-xl border border-purple-100">
-                  <span className="text-gray-400 block text-[10px] font-bold uppercase tracking-wider">Test UPI ID</span>
-                  <span className="font-mono font-bold text-purple-900">success@razorpay</span>
-                  <span className="block text-[10px] text-emerald-600 font-medium mt-0.5">Instant simulated authorization</span>
-                </div>
-                <div className="bg-white/80 p-2.5 rounded-xl border border-purple-100">
-                  <span className="text-gray-400 block text-[10px] font-bold uppercase tracking-wider">Test Card / OTP</span>
-                  <span className="font-mono font-bold text-purple-900">4111 1111 1111 1111</span>
-                  <span className="block text-[10px] text-slate-500 font-mono mt-0.5">Exp: 12/28 • CVV: 123 • OTP: 123456</span>
-                </div>
+            ) : (
+              <div className="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200 text-xs flex items-center justify-between gap-2">
+                <span className="font-semibold text-emerald-900 flex items-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${razorpayReady ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                  Verified Razorpay Secure Gateway (UPI, Cards & NetBanking)
+                </span>
+                <span className="text-[10px] font-bold text-emerald-700 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  {razorpayReady ? 'Ready' : 'Loading...'}
+                </span>
               </div>
-            </div>
+            )}
 
             <div className="space-y-3">
               <label
