@@ -216,12 +216,17 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/policies/returns" className="hover:text-white transition-colors">
-                  Return & Refund Policy
+                  Cancellation &amp; Refund Policy
                 </Link>
               </li>
               <li>
                 <Link href="/policies/privacy" className="hover:text-white transition-colors">
-                  Privacy Policy & Terms
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/policies/terms" className="hover:text-white transition-colors">
+                  Terms &amp; Conditions
                 </Link>
               </li>
             </ul>

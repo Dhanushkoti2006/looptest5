@@ -37,9 +37,20 @@ export async function POST(req: Request) {
       console.warn('Contact DB fallback warning:', dbErr);
     }
 
-    // Dispatch admin notification with customer replyTo
+    // Dispatch support notification to support@loopandlove.in (+ non-order admin emails) with customer replyTo
+    const contactRecipients = Array.from(
+      new Set(
+        [
+          siteConfig.contactEmail,
+          ...siteConfig.adminNotificationEmails.filter(
+            (addr) => !addr.toLowerCase().startsWith('orders@')
+          ),
+        ].filter(Boolean)
+      )
+    );
+
     await sendEmailNotification({
-      to: siteConfig.adminNotificationEmails,
+      to: contactRecipients,
       replyTo: email,
       subject: `[Contact Inquiry] ${subject} — from ${name}`,
       text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject}\n\nMessage:\n${message}`,

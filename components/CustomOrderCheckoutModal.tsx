@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/AuthContext';
 import { siteConfig } from '@/src/config/site';
 import { TAMIL_NADU_DISTRICTS } from '@/lib/delivery/tamilNaduPincodes';
+import { isRazorpaySdkLoaded, loadRazorpayScript } from '@/lib/loadRazorpay';
 import {
   X,
   MapPin,
@@ -96,6 +97,11 @@ export default function CustomOrderCheckoutModal({
   // Payment state
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Preload Razorpay SDK when checkout modal opens
+  useEffect(() => {
+    loadRazorpayScript(10000).catch(() => {});
+  }, []);
 
   // Fetch saved addresses if logged in
   useEffect(() => {
@@ -316,34 +322,35 @@ export default function CustomOrderCheckoutModal({
         return;
       }
 
-      // Ensure Razorpay script is loaded
-      let isRzpLoaded = typeof window !== 'undefined' && !!(window as any).Razorpay;
-      if (typeof window !== 'undefined' && !isRzpLoaded) {
-        isRzpLoaded = await new Promise((resolve) => {
-          const script = document.createElement('script');
-          script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-          script.async = true;
-          script.onload = () => resolve(true);
-          script.onerror = () => resolve(false);
-          document.body.appendChild(script);
-          setTimeout(() => resolve(!!(window as any).Razorpay), 2500);
-        });
+      const rzpKey = String(createData.key || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '').trim();
+      if (!rzpKey || rzpKey === 'rzp_test_placeholder') {
+        setErrorMessage(
+          'Razorpay key (NEXT_PUBLIC_RAZORPAY_KEY_ID) is missing or not loaded on this environment.'
+        );
+        setIsProcessing(false);
+        return;
       }
+
+      // Ensure Razorpay script is loaded (wait up to 10s cleanly)
+      const sdkResult = isRazorpaySdkLoaded()
+        ? { loaded: true as const }
+        : await loadRazorpayScript(10000);
 
       const rzp = typeof window !== 'undefined' ? (window as any).Razorpay : null;
       const isSandboxDev =
-        process.env.NODE_ENV !== 'production' &&
-        typeof createData.key === 'string' &&
-        createData.key.startsWith('rzp_test_');
+        process.env.NODE_ENV !== 'production' && rzpKey.startsWith('rzp_test_');
 
-      if (rzp && createData.key && createData.key !== 'rzp_test_placeholder') {
+      if (sdkResult.loaded && rzp) {
         const options: any = {
-          key: createData.key,
+          key: rzpKey,
           amount: createData.amount,
           currency: createData.currency || 'INR',
           name: 'Loop & Love Crochet',
           description: `Custom Order #${customOrder.requestNumber}`,
-          image: '/images/loop-and-love-logo.jpg',
+          image:
+            typeof window !== 'undefined'
+              ? `${window.location.origin}/images/loop-and-love-logo.jpg`
+              : '/images/loop-and-love-logo.jpg',
           handler: async (response: any) => {
             try {
               const verifyRes = await fetch('/api/custom-orders/pay', {
@@ -392,8 +399,17 @@ export default function CustomOrderCheckoutModal({
         };
 
         if (createData.razorpayOrderId) options.order_id = createData.razorpayOrderId;
-        const rzpInstance = new rzp(options);
-        rzpInstance.open();
+        try {
+          const rzpInstance = new rzp(options);
+          rzpInstance.on('payment.failed', (resp: any) => {
+            setErrorMessage(`Payment failed: ${resp.error?.description || 'Transaction declined'}`);
+            setIsProcessing(false);
+          });
+          rzpInstance.open();
+        } catch (openErr: any) {
+          setErrorMessage('Could not open Razorpay checkout: ' + (openErr?.message || 'Please retry.'));
+          setIsProcessing(false);
+        }
       } else if (isSandboxDev) {
         // Local dev test fallback when Razorpay script is unavailable
         const verifyRes = await fetch('/api/custom-orders/pay', {
@@ -423,7 +439,11 @@ export default function CustomOrderCheckoutModal({
           setIsProcessing(false);
         }
       } else {
-        setErrorMessage('Razorpay checkout script could not load. Please disable ad-blockers or refresh and retry.');
+        const reasonMsg =
+          !sdkResult.loaded && sdkResult.reason === 'script_blocked'
+            ? 'Could not load Razorpay script (checkout.razorpay.com). Please disable ad-blockers, Private DNS, or network blockers and retry.'
+            : 'Razorpay checkout timed out waiting for checkout.razorpay.com. Please check your internet connection and retry.';
+        setErrorMessage(reasonMsg);
         setIsProcessing(false);
       }
     } catch {

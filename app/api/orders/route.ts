@@ -378,7 +378,7 @@ export async function POST(req: Request) {
         razorpayOrderId,
       },
       razorpay: {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        key: (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').trim(),
         orderId: razorpayOrderId,
         amount: Math.round(calculatedTotal * 100),
         currency: 'INR',

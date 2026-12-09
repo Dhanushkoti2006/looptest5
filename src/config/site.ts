@@ -3,11 +3,11 @@ export const siteConfig = {
   url: process.env.NEXT_PUBLIC_SITE_URL || 'https://loopandlove.in',
   tagline: 'Handmade with Love, Crafted to Last.',
   description: 'Handmade everlasting crochet flower bouquets, keychains, plush amigurumi, and bespoke artisanal gifts.',
-  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'loopandlove77@gmail.com',
+  contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'support@loopandlove.in',
   adminNotificationEmails: (
     process.env.ADMIN_NOTIFICATION_EMAILS ||
     process.env.ADMIN_NOTIFICATION_EMAIL ||
-    'loopandlove77@gmail.com'
+    'orders@loopandlove.in,loopandlove77@gmail.com'
   )
     .split(',')
     .map((e) => e.trim())

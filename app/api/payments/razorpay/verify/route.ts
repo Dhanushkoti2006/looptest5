@@ -10,7 +10,7 @@ async function verifyWithRazorpayApi(paymentId: string, orderTotalInPaise?: numb
   const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
 
   if (!keyId || !secret) {
-    return true; // Test/sandbox fallback
+    return false;
   }
 
   try {
@@ -55,7 +55,7 @@ async function verifyWithRazorpayApi(paymentId: string, orderTotalInPaise?: numb
 
 function verifyHmacSignature(orderId: string, paymentId: string, signature: string): boolean {
   const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
-  if (!secret) return true;
+  if (!secret) return false;
   if (!signature || !orderId) return false;
 
   try {

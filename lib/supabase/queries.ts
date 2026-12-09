@@ -7,8 +7,8 @@ import { INITIAL_CATEGORIES } from '../seedData';
 function getPublicClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://okbgrlzknzautiotbcrm.supabase.co';
   const key =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
     'sb_publishable_xtsI38nSJY499FXIaw2_6w_iN-sZxrB';
 
   return createSupabaseClient(url, key, {

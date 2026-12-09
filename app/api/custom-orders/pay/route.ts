@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 function verifyHmacSignature(orderId: string, paymentId: string, signature: string): boolean {
   const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
-  if (!secret) return true;
+  if (!secret) return false;
   if (!signature || !orderId) return false;
   try {
     const text = `${orderId}|${paymentId}`;
@@ -23,7 +23,7 @@ function verifyHmacSignature(orderId: string, paymentId: string, signature: stri
 async function verifyWithRazorpayApi(paymentId: string, amountPaise: number): Promise<boolean> {
   const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').trim();
   const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
-  if (!keyId || !secret) return true;
+  if (!keyId || !secret) return false;
 
   try {
     const auth = Buffer.from(`${keyId}:${secret}`).toString('base64');

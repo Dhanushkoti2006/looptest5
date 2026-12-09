@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { siteConfig } from '@/src/config/site';
-import { Mail, Phone, MapPin, MessageSquare, Send, CheckCircle2, HelpCircle } from 'lucide-react';
+import { Mail, Clock, MapPin, MessageSquare, Send, CheckCircle2, HelpCircle } from 'lucide-react';
 
 export default function ContactPage() {
   const [name, setName] = useState('');
@@ -119,10 +120,33 @@ export default function ContactPage() {
               <div className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-brand-300 shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold block text-white">Studio Location</span>
-                  <span className="text-cream-200">Loop & Love Handmade Studio, {siteConfig.location}</span>
+                  <span className="font-semibold block text-white">Business Location</span>
+                  <span className="text-cream-200">Loop &amp; Love Handmade Studio, {siteConfig.location}</span>
                 </div>
               </div>
+
+              <div className="flex items-start gap-3">
+                <Clock className="w-4 h-4 text-brand-300 shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-semibold block text-white">Support Hours</span>
+                  <span className="text-cream-200">Monday – Saturday, 10:00 AM – 6:00 PM IST</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex flex-wrap gap-2 text-[11px]">
+              <Link href="/policies/shipping" className="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-cream-200">
+                Shipping Policy
+              </Link>
+              <Link href="/policies/returns" className="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-cream-200">
+                Cancellation &amp; Refunds
+              </Link>
+              <Link href="/policies/privacy" className="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-cream-200">
+                Privacy Policy
+              </Link>
+              <Link href="/policies/terms" className="px-2.5 py-1 rounded-full bg-brand-800 hover:bg-brand-700 text-cream-200">
+                Terms &amp; Conditions
+              </Link>
             </div>
 
             <div className="p-4 bg-brand-800/80 rounded-2xl border border-brand-700/60 text-xs text-cream-100 space-y-2">
